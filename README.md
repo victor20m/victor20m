@@ -21,7 +21,7 @@ Software engineer in Montevideo, Uruguay. I build AI agents and the business app
 
 ### Stack
 
-<img src="assets/stack.svg" width="100%" alt="Stack: Python, FastAPI, LangGraph, MCP, TypeScript, Node.js, React, React Native, NetSuite SuiteCloud, C#/.NET">
+<img src="assets/stack.svg" width="100%" alt="Stack: Python, FastAPI, LangChain, MCP, TypeScript, Node.js, React, React Native, NetSuite SuiteCloud, C#/.NET">
 
 ### Contributions
 

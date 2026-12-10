@@ -332,7 +332,7 @@ def header_svg() -> str:
 
 # ----------------------------------------------------------------- stack.svg
 STACK = [
-    ("Python", VIOLET), ("FastAPI", BLUE), ("LangGraph", VIOLET), ("MCP", VIOLET),
+    ("Python", VIOLET), ("FastAPI", BLUE), ("LangChain", VIOLET), ("MCP", VIOLET),
     ("TypeScript", GREEN), ("Node.js", BLUE), ("React", GREEN), ("React Native", GREEN),
     ("NetSuite SuiteCloud", ORANGE), ("C# / .NET", BLUE),
 ]
