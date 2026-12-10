@@ -25,9 +25,6 @@ Software engineer in Montevideo, Uruguay. I build AI agents and the business app
 
 ### Contributions
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/victor20m/victor20m/output/github-snake-dark.svg">
-  <img alt="A snake eating my GitHub contribution graph" src="https://raw.githubusercontent.com/victor20m/victor20m/output/github-snake.svg">
-</picture>
+<img src="https://raw.githubusercontent.com/victor20m/victor20m/output/contributions.svg" width="100%" alt="My last year of GitHub contributions plotted around a circle and redrawn live by a chain of rotating circles (a Fourier series), with totals, active days and longest streak">
 
 **Contact:** [LinkedIn](https://www.linkedin.com/in/victormunareto)

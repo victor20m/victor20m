@@ -25,8 +25,11 @@ WIDTH, HEIGHT, BAR = 960, 300, 52  # BAR: y of the line under the title bar
 # ------------------------------------------------- text formed by falling code
 TEXT_X = 36
 CHAR_W = 8.6  # per-character advance at 14px; every character is placed explicitly
-COLOURS = {"name": "#e6edf3", "out": "#c9d1d9", "hl1": "#d2a8ff", "hl2": "#79c0ff"}
-BOLD = {"name", "hl1", "hl2"}
+COLOURS = {
+    "name": "#e6edf3", "out": "#c9d1d9", "hl1": "#d2a8ff", "hl2": "#79c0ff",
+    "num": "#7ee787", "dim": "#8b949e",
+}
+BOLD = {"name", "hl1", "hl2", "num"}
 LINES = [  # (baseline y, [(text, style)])
     (128, [("Victor", "name"), (" · software engineer · Montevideo, UY", "out")]),
     (178, [("AI agents", "hl1"), (" that work on ERP data,", "out")]),
@@ -36,29 +39,38 @@ FIRST_LANDING, LANDING_SPAN = 0.6, 3.4  # seconds: first landing, spread of all 
 FALL_SPEED, TRAIL = 260.0, 3  # px per second, trail length behind each falling letter
 
 
-def falling_text(rng: random.Random) -> str:
-    """Letters fall down their own columns of code and land in random order. Each
-    landing flashes a faint square in the letter's cell, then the letter sticks."""
-    letters: list[tuple[float, int, str, str]] = []  # (x, baseline y, char, style)
-    for y, segments in LINES:
+def form_text(
+    rng: random.Random,
+    lines: list[tuple[float, float, list[tuple[str, str]]]],
+    *,
+    first_landing: float,
+    span: float,
+    top: float,
+) -> tuple[str, float]:
+    """Letters fall from `top` down their own columns of code and land in random
+    order. Each landing flashes a faint square in the letter's cell, then the
+    letter sticks. `lines` holds (start x, baseline y, [(text, style)]).
+    Returns the SVG and the time of the last landing."""
+    letters: list[tuple[float, float, str, str]] = []  # (x, baseline y, char, style)
+    for x0, y, segments in lines:
         col = 0
         for text, style in segments:
             for ch in text:
                 if ch != " ":
-                    letters.append((TEXT_X + col * CHAR_W, y, ch, style))
+                    letters.append((x0 + col * CHAR_W, y, ch, style))
                 col += 1
 
     order = list(range(len(letters)))
     rng.shuffle(order)
-    step = LANDING_SPAN / len(letters)
+    step = span / len(letters)
     squares: list[str] = []
     glyphs: list[str] = []
     last_land = 0.0
     for rank, index in enumerate(order):
         x, y, ch, style = letters[index]
-        land = FIRST_LANDING + rank * step + rng.uniform(0, step * 0.8)
+        land = first_landing + rank * step + rng.uniform(0, step * 0.8)
         last_land = max(last_land, land)
-        distance = (y - (BAR - 18)) + rng.uniform(0, 70)
+        distance = (y - top) + rng.uniform(0, 70)
         fall = distance / FALL_SPEED
         start = land - fall
         weight = ' font-weight="700"' if style in BOLD else ""
@@ -81,7 +93,18 @@ def falling_text(rng: random.Random) -> str:
             f'<set attributeName="fill" to="{COLOURS[style]}" begin="{land + 0.3:.2f}s"/></text></g>'
         )
 
-    # A blinking cursor settles after the end of the last line once everything has landed.
+    return "\n    ".join(squares + glyphs), last_land
+
+
+def falling_text(rng: random.Random) -> str:
+    """The header's intro lines, formed by falling code, then a blinking cursor."""
+    svg, last_land = form_text(
+        rng,
+        [(TEXT_X, y, segments) for y, segments in LINES],
+        first_landing=FIRST_LANDING,
+        span=LANDING_SPAN,
+        top=BAR - 18,
+    )
     last_y, last_segments = LINES[-1]
     cursor_x = TEXT_X + sum(len(text) for text, _ in last_segments) * CHAR_W + 2
     cursor = (
@@ -89,7 +112,7 @@ def falling_text(rng: random.Random) -> str:
         f'<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.5;1" dur="1.1s" '
         f'begin="{last_land + 0.4:.2f}s" repeatCount="indefinite"/></rect>'
     )
-    return "\n    ".join(squares + glyphs + [cursor])
+    return svg + "\n    " + cursor
 
 
 # ---------------------------------------------------------------- code rain

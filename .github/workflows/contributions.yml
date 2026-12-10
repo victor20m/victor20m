@@ -1,0 +1,42 @@
+name: Contributions
+
+# Redraws the contributions graphic (a Fourier series of the last year) once a
+# day and publishes it to the `output` branch, which the README loads it from.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/contributions.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributions
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Draw the contributions graphic
+        run: python scripts/contributions.py "${{ github.repository_owner }}" dist/contributions.svg
+
+      - uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+          commit_message: Update contributions graphic
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
