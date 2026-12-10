@@ -111,40 +111,34 @@ def series_at(centre: complex, terms: list[tuple[int, complex]], s: float) -> co
 
 
 # ----------------------------------------------------------------------- draw
-def epicycles(centre: complex, terms: list[tuple[int, complex]]) -> str:
-    """Nested groups: each level rotates relative to its parent, so its absolute angle is
-    arg(c) + 360 * f * t / PERIOD, exactly the term's phasor."""
-    opening, closing = [], []
-    previous_angle, previous_f = 0.0, 0
-    for index, (f, c) in enumerate(terms):
-        radius = abs(c)
-        angle = math.degrees(cmath.phase(c))
-        start = angle - previous_angle
-        turn = 360.0 * (f - previous_f)
-        fade = max(0.2, 0.7 - index * 0.016)
-        ring = (
-            f'<circle r="{radius:.2f}" fill="none" stroke="{BLUE}" stroke-opacity="{fade:.2f}" stroke-width="0.8"/>'
-            if index == 0 else ""
-        )
-        opening.append(
-            f'<g transform="rotate({start:.2f})">'
-            f'<animateTransform attributeName="transform" type="rotate" values="{start:.2f};{start + turn:.2f}" '
-            f'dur="{PERIOD}s" begin="{BEGIN}s" repeatCount="indefinite"/>'
-            f'{ring}<line x2="{radius:.2f}" stroke="#c9d1d9" stroke-opacity="{fade + 0.15:.2f}" stroke-width="0.9"/>'
-            f'<g transform="translate({radius:.2f},0)">'
-        )
-        closing.append("</g></g>")
-        previous_angle, previous_f = angle, f
-    tip = f'<circle r="7" fill="{GREEN}" fill-opacity="0.25"/><circle r="3.2" fill="#d7ffe0" filter="url(#glow)"/>'
+def hand(centre: complex, terms: list[tuple[int, complex]]) -> str:
+    """A straight hand from the centre to the tip of the Fourier series, sweeping the year.
+    Positions are keyed at the same evenly spaced samples as the trace, so the line grows
+    exactly under the tip. The ring is the series' strongest term, its main circle."""
+    samples = 360
+    pts = [series_at(centre, terms, j / samples) for j in range(samples + 1)]
+    xs = ";".join(f"{CX + p.real:.1f}" for p in pts)
+    ys = ";".join(f"{CY + p.imag:.1f}" for p in pts)
+    moves = ";".join(f"{CX + p.real:.1f},{CY + p.imag:.1f}" for p in pts)
+    timing = f'dur="{PERIOD}s" begin="{BEGIN}s" repeatCount="indefinite"'
+    first = pts[0]
+    ring_radius = abs(terms[0][1])
     return (
-        f'<g transform="translate({CX + centre.real:.2f},{CY + centre.imag:.2f})" opacity="0">'
-        f'<set attributeName="opacity" to="1" begin="{BEGIN}s"/>'
-        + "".join(opening) + tip + "".join(closing) + "</g>"
+        f'<circle cx="{CX + centre.real:.2f}" cy="{CY + centre.imag:.2f}" r="{ring_radius:.2f}" fill="none" '
+        f'stroke="{BLUE}" stroke-opacity="0.7" stroke-width="0.8"/>'
+        f'<g opacity="0"><set attributeName="opacity" to="1" begin="{BEGIN}s"/>'
+        f'<line x1="{CX}" y1="{CY}" x2="{CX + first.real:.1f}" y2="{CY + first.imag:.1f}" '
+        f'stroke="#c9d1d9" stroke-opacity="0.7" stroke-width="1" stroke-linecap="round">'
+        f'<animate attributeName="x2" values="{xs}" {timing}/>'
+        f'<animate attributeName="y2" values="{ys}" {timing}/></line>'
+        f'<g transform="translate({CX + first.real:.1f},{CY + first.imag:.1f})">'
+        f'<animateTransform attributeName="transform" type="translate" values="{moves}" {timing}/>'
+        f'<circle r="7" fill="{GREEN}" fill-opacity="0.25"/><circle r="3.2" fill="#d7ffe0" filter="url(#glow)"/></g></g>'
     )
 
 
 def trace(centre: complex, terms: list[tuple[int, complex]]) -> str:
-    """The curve the chain draws. Its dash offset follows the chain's tip by arc length,
+    """The curve the hand draws. Its dash offset follows the tip by arc length,
     keyed per sample, so the line grows exactly under the tip; a bright comet then rides it."""
     samples = 360
     pts = [series_at(centre, terms, j / samples) for j in range(samples + 1)]
@@ -238,7 +232,7 @@ def render(calendar: list[tuple[dt.date, int]]) -> str:
   <rect x="0.5" y="0.5" width="{WIDTH - 1}" height="{HEIGHT - 1}" rx="16" fill="url(#bg)" stroke="#30363d"/>
   {dial(days)}
   {trace(centre, terms)}
-  {epicycles(centre, terms)}
+  {hand(centre, terms)}
   {stats}
 </svg>
 """
